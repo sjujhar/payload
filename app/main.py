@@ -1,4 +1,4 @@
-"""PayLab: a deliberately vulnerable card API for security practice. Run on localhost only."""
+"""PayLab: a card API used as a security lab (see the 'vulnerable' tag). Run on localhost only."""
 from typing import Literal
 
 from fastapi import Body, Depends, FastAPI, Header, HTTPException
