@@ -78,9 +78,8 @@ def create_app() -> FastAPI:
 
     @app.get("/api/transactions")
     def transactions(q: str = "", user: dict = Depends(current_user)):
-        # VULNERABLE: the search term is concatenated into the SQL statement.
-        sql = f"SELECT merchant, amount_cents FROM transactions WHERE owner_id = {user['id']} AND merchant LIKE '%{q}%'"
-        return [dict(row) for row in db.execute(sql).fetchall()]
+        sql = "SELECT merchant, amount_cents FROM transactions WHERE owner_id = ? AND merchant LIKE ?"
+        return [dict(row) for row in db.execute(sql, (user["id"], f"%{q}%")).fetchall()]
 
     return app
 
