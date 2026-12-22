@@ -16,6 +16,12 @@ class CardControls(BaseModel):
     status: Literal["ACTIVE", "BLOCKED"]
 
 
+class CardUpdate(BaseModel):
+    """The only field a cardholder may change."""
+    model_config = ConfigDict(extra="forbid")
+    nickname: str = Field(min_length=1, max_length=40)
+
+
 def create_app() -> FastAPI:
     app = FastAPI(title="PayLab")
     db = connect()
@@ -57,13 +63,9 @@ def create_app() -> FastAPI:
         return find_card("SELECT * FROM cards WHERE id = ? AND owner_id = ?", (card_id, user["id"]))
 
     @app.patch("/api/cards/{card_id}")
-    def update_card(card_id: int, changes: dict = Body(...), user: dict = Depends(current_user)):
+    def update_card(card_id: int, changes: CardUpdate, user: dict = Depends(current_user)):
         find_card("SELECT * FROM cards WHERE id = ? AND owner_id = ?", (card_id, user["id"]))
-        # VULNERABLE: client-supplied fields go straight to the card (mass assignment).
-        columns = {"nickname": "nickname", "dailyLimit": "daily_limit", "status": "status"}
-        for field, value in changes.items():
-            if field in columns:
-                db.execute(f"UPDATE cards SET {columns[field]} = ? WHERE id = ?", (value, card_id))
+        db.execute("UPDATE cards SET nickname = ? WHERE id = ?", (changes.nickname, card_id))
         db.commit()
         return find_card("SELECT * FROM cards WHERE id = ?", (card_id,))
 
