@@ -45,8 +45,7 @@ def create_app() -> FastAPI:
         row = db.execute(sql, args).fetchone()
         if row is None:
             raise HTTPException(404, "card not found")
-        # VULNERABLE: the response carries the full card number and CVV.
-        return {"id": row["id"], "pan": row["pan"], "cvv": row["cvv"], "dailyLimit": row["daily_limit"],
+        return {"id": row["id"], "pan": "**** **** **** " + row["pan"][-4:], "dailyLimit": row["daily_limit"],
                 "status": row["status"], "nickname": row["nickname"]}
 
     @app.post("/api/login")
