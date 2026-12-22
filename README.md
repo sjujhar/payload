@@ -1,6 +1,6 @@
 # PayLab: find it, prove it, fix it
 
-A small card-payments API built with six realistic security flaws, then fixed one commit at a time. It is a personal lab project with fake data. It contains no employer or client code.
+A small card-payments API built with six realistic security flaws, then fixed one commit at a time. It contains no employer or client code.
 
 **[Read the assessment report](docs/ASSESSMENT.md)**
 
