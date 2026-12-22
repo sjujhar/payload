@@ -1,10 +1,19 @@
 """PayLab: a deliberately vulnerable card API for security practice. Run on localhost only."""
+from typing import Literal
+
 from fastapi import Body, Depends, FastAPI, Header, HTTPException
+from pydantic import BaseModel, ConfigDict, Field
 
 import bcrypt
 
 from app import auth
 from app.db import connect
+
+
+class CardControls(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    dailyLimit: int = Field(ge=0, le=10_000)
+    status: Literal["ACTIVE", "BLOCKED"]
 
 
 def create_app() -> FastAPI:
@@ -20,6 +29,11 @@ def create_app() -> FastAPI:
             return {"id": int(claims["sub"]), "role": claims["role"]}
         except Exception:
             raise HTTPException(401, "invalid token")
+
+    def require_admin(user: dict = Depends(current_user)) -> dict:
+        if user["role"] != "ADMIN":
+            raise HTTPException(403, "admin role required")
+        return user
 
     def find_card(sql: str, args: tuple) -> dict:
         row = db.execute(sql, args).fetchone()
@@ -54,10 +68,9 @@ def create_app() -> FastAPI:
         return find_card("SELECT * FROM cards WHERE id = ?", (card_id,))
 
     @app.put("/api/admin/cards/{card_id}/controls")
-    def admin_controls(card_id: int, body: dict = Body(...), user: dict = Depends(current_user)):
-        # VULNERABLE: the "admin" route never checks the caller's role.
+    def admin_controls(card_id: int, body: CardControls, user: dict = Depends(require_admin)):
         db.execute("UPDATE cards SET daily_limit = ?, status = ? WHERE id = ?",
-                   (body.get("dailyLimit"), body.get("status"), card_id))
+                   (body.dailyLimit, body.status, card_id))
         db.commit()
         return find_card("SELECT * FROM cards WHERE id = ?", (card_id,))
 
