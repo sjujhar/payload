@@ -53,8 +53,8 @@ def create_app() -> FastAPI:
 
     @app.get("/api/cards/{card_id}")
     def get_card(card_id: int, user: dict = Depends(current_user)):
-        # VULNERABLE: any logged-in user can read any card (BOLA).
-        return find_card("SELECT * FROM cards WHERE id = ?", (card_id,))
+        # Ownership is part of the query. Someone else's card looks the same as a missing one.
+        return find_card("SELECT * FROM cards WHERE id = ? AND owner_id = ?", (card_id, user["id"]))
 
     @app.patch("/api/cards/{card_id}")
     def update_card(card_id: int, changes: dict = Body(...), user: dict = Depends(current_user)):
